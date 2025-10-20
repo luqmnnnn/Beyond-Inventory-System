@@ -1,0 +1,83 @@
+{% extends 'inventory/base.html' %}
+
+{% block title %}Print QR Code{% endblock %}
+
+{% block header %}Print QR Code{% endblock %}
+
+{% block content %}
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 class="mb-0">QR Codes for {{ product.name }}</h3>
+            <div class="d-flex gap-2">
+                <a href="{% url 'asset_qr_form' %}" class="btn btn-sm btn-outline-primary">Asset QR Generator</a>
+                <a href="?count=stock" class="btn btn-sm btn-outline-secondary">Use Current Stock ({{ product.current_stock }})</a>
+                <button class="btn btn-success" onclick="window.print()">
+                    <i class="bi bi-printer me-2"></i> Print
+                </button>
+            </div>
+        </div>
+
+        <form method="get" class="row g-2 mb-3">
+            <div class="col-auto">
+                <label for="count" class="col-form-label">Labels to print</label>
+            </div>
+            <div class="col-auto">
+                <input type="number" min="0" max="1000" class="form-control" id="count" name="count" value="{{ label_count }}">
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary">Update</button>
+            </div>
+        </form>
+
+        <style>
+            @media print {
+                .no-print { display: none !important; }
+                .label-grid { gap: 0; }
+                .label-item { break-inside: avoid; }
+            }
+            .label-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+                gap: 16px;
+            }
+            .label-item {
+                border: 1px solid #e5e5e5;
+                padding: 8px;
+                text-align: center;
+            }
+            .label-item img { width: 100%; height: auto; }
+            .label-meta { font-size: 12px; color: #555; margin-top: 4px; }
+            .label-title { font-size: 11px; color: #666; margin-bottom: 4px; }
+            .label-byd { font-size: 16px; font-weight: 700; }
+            .label-smp { font-size: 12px; font-weight: 600; color: #333; }
+        </style>
+
+        {% if label_count == 0 %}
+            <div class="alert alert-warning">No labels to display. Increase the count above.</div>
+        {% endif %}
+
+        <div class="label-grid">
+            {% for _ in labels %}
+                {% with seq=forloop.counter|stringformat:"05d" %}
+                <div class="label-item">
+                    <div class="label-title">QR Code for {{ product.name }}</div>
+                    <img src="{% url 'asset_qr_generate' %}?asset_id=BYD-{{ seq }}&serial_number=SMP{{ seq }}&sku={{ product.sku }}" alt="QR Code for {{ product.name }}">
+                    <div class="label-meta">
+                        <div class="label-byd">BYD-{{ seq }}</div>
+                        <div class="label-smp">SMP{{ seq }}</div>
+                        <div>{{ product.name }}</div>
+                        <div>SKU: {{ product.sku }}</div>
+                    </div>
+                </div>
+                {% endwith %}
+            {% endfor %}
+        </div>
+
+        <div class="mt-4 no-print">
+            <a href="{% url 'product_list' %}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-2"></i>Back to Product List
+            </a>
+        </div>
+    </div>
+{% endblock %}
+

@@ -1,0 +1,307 @@
+{% extends 'inventory/base.html' %}
+
+{% block title %}{{ title }} - Inventory Management{% endblock %}
+
+{% block header %}{{ title }}{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'transaction_list' %}" class="btn btn-outline-secondary">
+    <i class="bi bi-arrow-left me-2"></i>Back to Transactions
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <!-- Transaction Form Header -->
+        <div class="card border-primary mb-4">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">
+                    <i class="bi bi-plus-circle me-2"></i>{{ title }}
+                </h4>
+                <small class="opacity-75">Record inventory movements and track asset locations</small>
+            </div>
+            <div class="card-body bg-light">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="text-primary mb-2">
+                            <i class="bi bi-info-circle me-1"></i>What this form does:
+                        </h6>
+                        <ul class="small mb-0">
+                            <li>Creates/updates inventory transactions</li>
+                            <li>Generates Asset IDs (BYD-xxxxx) and Serial Numbers (SMPxxxxx)</li>
+                            <li>Tracks delivery and location information</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-primary mb-2">
+                            <i class="bi bi-lightbulb me-1"></i>Quick Tips:
+                        </h6>
+                        <ul class="small mb-0">
+                            <li>Stock In: Receiving new inventory</li>
+                            <li>Stock Out: Shipping/selling inventory</li>
+                            <li>All delivery fields are required</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-clipboard-data me-2"></i>Transaction Details
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    
+                    <!-- Basic Transaction Information -->
+                    <div class="card border-light mb-4">
+                        <div class="card-header bg-light">
+                            <h6 class="mb-0">
+                                <i class="bi bi-box me-2"></i>Basic Transaction Information
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.product.id_for_label }}" class="form-label">
+                                            <i class="bi bi-box-seam me-1"></i>Product *
+                                        </label>
+                                        {{ form.product }}
+                                        {% if form.product.errors %}
+                                            <div class="text-danger">{{ form.product.errors }}</div>
+                                        {% endif %}
+                                        <div class="form-text">Select the product for this transaction</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.transaction_type.id_for_label }}" class="form-label">
+                                            <i class="bi bi-arrow-left-right me-1"></i>Transaction Type *
+                                        </label>
+                                        {{ form.transaction_type }}
+                                        {% if form.transaction_type.errors %}
+                                            <div class="text-danger">{{ form.transaction_type.errors }}</div>
+                                        {% endif %}
+                                        <div class="form-text">Choose Stock In (receiving) or Stock Out (shipping/selling)</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.quantity.id_for_label }}" class="form-label">
+                                            <i class="bi bi-123 me-1"></i>Quantity *
+                                        </label>
+                                        {{ form.quantity }}
+                                        {% if form.quantity.errors %}
+                                            <div class="text-danger">{{ form.quantity.errors }}</div>
+                                        {% endif %}
+                                        <div class="form-text">Enter the number of units for this transaction</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.supplier.id_for_label }}" class="form-label">
+                                            <i class="bi bi-building me-1"></i>Supplier *
+                                        </label>
+                                        {{ form.supplier }}
+                                        {% if form.supplier.errors %}
+                                            <div class="text-danger">{{ form.supplier.errors }}</div>
+                                        {% endif %}
+                                        <div class="form-text">Select the supplier for this transaction</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="{{ form.notes.id_for_label }}" class="form-label">
+                                    <i class="bi bi-sticky me-1"></i>Notes & Remarks
+                                </label>
+                                {{ form.notes }}
+                                {% if form.notes.errors %}
+                                    <div class="text-danger">{{ form.notes.errors }}</div>
+                                {% endif %}
+                                <div class="form-text">
+                                    <strong>Include any of the following:</strong>
+                                    <ul class="mb-0 mt-1">
+                                        <li><strong>Asset IDs:</strong> BYD-00001, BYD-00002, etc.</li>
+                                        <li><strong>Serial Numbers:</strong> SMP00001, SMP00002, etc.</li>
+                                        <li><strong>Supplier details:</strong> Contact person, order reference</li>
+                                        <li><strong>Transaction reason:</strong> Purchase, return, damage, etc.</li>
+                                        <li><strong>Special instructions:</strong> Handling requirements, delivery notes</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Delivery Tracking Section -->
+                    <div class="card border-light mb-4">
+                        <div class="card-header bg-light">
+                            <h6 class="mb-0">
+                                <i class="bi bi-truck me-2"></i>Delivery Tracking (Required)
+                            </h6>
+                            <small class="text-muted">All delivery fields are required for this transaction</small>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.from_location.id_for_label }}" class="form-label">From Location *</label>
+                                        {{ form.from_location }}
+                                        {% if form.from_location.errors %}
+                                            <div class="text-danger">{{ form.from_location.errors }}</div>
+                                        {% endif %}
+                                        <div class="form-text">
+                                            <i class="bi bi-geo-alt me-1"></i>Origin/pickup location
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.to_location.id_for_label }}" class="form-label">To Location *</label>
+                                        {{ form.to_location }}
+                                        {% if form.to_location.errors %}
+                                            <div class="text-danger">{{ form.to_location.errors }}</div>
+                                        {% endif %}
+                                        <div class="form-text">
+                                            <i class="bi bi-geo-alt me-1"></i>Destination/delivery location
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.delivery_place.id_for_label }}" class="form-label">Delivery Place *</label>
+                                        {{ form.delivery_place }}
+                                        {% if form.delivery_place.errors %}
+                                            <div class="text-danger">{{ form.delivery_place.errors }}</div>
+                                        {% endif %}
+                                        <div class="form-text">
+                                            <i class="bi bi-geo-alt me-1"></i>Specific delivery address/location
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.delivery_status.id_for_label }}" class="form-label">Delivery Status *</label>
+                                        {{ form.delivery_status }}
+                                        {% if form.delivery_status.errors %}
+                                            <div class="text-danger">{{ form.delivery_status.errors }}</div>
+                                        {% endif %}
+                                        <div class="form-text">
+                                            <i class="bi bi-truck me-1"></i>Current delivery status
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.delivered_by.id_for_label }}" class="form-label">Delivered By *</label>
+                                        {{ form.delivered_by }}
+                                        {% if form.delivered_by.errors %}
+                                            <div class="text-danger">{{ form.delivered_by.errors }}</div>
+                                        {% endif %}
+                                        <div class="form-text">
+                                            <i class="bi bi-person me-1"></i>Name of delivery person
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.deliverer_phone.id_for_label }}" class="form-label">Deliverer Phone *</label>
+                                        {{ form.deliverer_phone }}
+                                        {% if form.deliverer_phone.errors %}
+                                            <div class="text-danger">{{ form.deliverer_phone.errors }}</div>
+                                        {% endif %}
+                                        <div class="form-text">
+                                            <i class="bi bi-telephone me-1"></i>Phone number of delivery person
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="{{ form.delivery_picture.id_for_label }}" class="form-label">Delivery Photo</label>
+                                {{ form.delivery_picture }}
+                                {% if form.delivery_picture.errors %}
+                                    <div class="text-danger">{{ form.delivery_picture.errors }}</div>
+                                {% endif %}
+                                <div class="form-text">
+                                    <i class="bi bi-camera me-1"></i>Upload photo as proof of delivery (JPG, PNG, etc.). Max file size: 5MB
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Assets selection for OUT -->
+                    <div id="assets-section" class="card border-light mb-4" style="display:none;">
+                        <div class="card-header bg-light">
+                            <h6 class="mb-0">
+                                <i class="bi bi-box-arrow-up me-2"></i>Select Assets for Stock Out
+                            </h6>
+                            <small class="text-muted">Pick exactly the number of assets equal to Quantity</small>
+                        </div>
+                        <div class="card-body">
+                            {% if form.assets %}
+                                <div class="mb-2">
+                                    {{ form.assets }}
+                                </div>
+                                {% if form.assets.errors %}
+                                    <div class="text-danger">{{ form.assets.errors }}</div>
+                                {% endif %}
+                                <div class="form-text">Only assets currently in stock are listed.</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <!-- Transaction Type Info -->
+                    <div class="alert alert-info">
+                        <h6><i class="bi bi-info-circle me-2"></i>Transaction Types:</h6>
+                        <ul class="mb-0">
+                            <li><strong>Stock In:</strong> Use when receiving new inventory (purchases, returns, etc.)</li>
+                            <li><strong>Stock Out:</strong> Use when inventory leaves (sales, damages, etc.)</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'transaction_list' %}" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle me-2"></i>Record Transaction
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Toggle assets section based on transaction type (OUT)
+(function() {
+    function toggleAssets() {
+        const typeSelect = document.getElementById('{{ form.transaction_type.id_for_label }}');
+        const assetsSection = document.getElementById('assets-section');
+        if (!typeSelect || !assetsSection) return;
+        const isOut = (typeSelect.value || '').toUpperCase() === 'OUT';
+        assetsSection.style.display = isOut ? '' : 'none';
+    }
+    document.addEventListener('DOMContentLoaded', toggleAssets);
+    document.addEventListener('change', function(e) {
+        if (e.target && e.target.id === '{{ form.transaction_type.id_for_label }}') {
+            toggleAssets();
+        }
+    });
+})();
+</script>
+{% endblock %}

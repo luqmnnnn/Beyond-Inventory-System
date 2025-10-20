@@ -1,0 +1,257 @@
+{% extends 'inventory/base.html' %}
+
+{% block title %}{{ product.name }} - Product Details{% endblock %}
+
+{% block header %}Product Details{% endblock %}
+
+{% block header_actions %}
+<div class="btn-group">
+    <a href="{% url 'product_edit' product.pk %}" class="btn btn-primary">
+        <i class="bi bi-pencil me-2"></i>Edit Product
+    </a>
+    <a href="{% url 'product_list' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-2"></i>Back to Products
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Product Information -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">{{ product.name }}</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-sm-3"><strong>SKU:</strong></div>
+                    <div class="col-sm-9">{{ product.sku }}</div>
+                </div>
+                
+                {% if product.description %}
+                <div class="row mb-3">
+                    <div class="col-sm-3"><strong>Description:</strong></div>
+                    <div class="col-sm-9">{{ product.description }}</div>
+                </div>
+                {% endif %}
+                
+                <div class="row mb-3">
+                    <div class="col-sm-3"><strong>Price:</strong></div>
+                    <div class="col-sm-9">RM{{ product.price }}</div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-sm-3"><strong>Current Stock:</strong></div>
+                    <div class="col-sm-9">
+                        <span class="badge {% if product.is_low_stock %}bg-warning{% else %}bg-success{% endif %} fs-6">
+                            {{ product.current_stock }} units
+                        </span>
+                        {% if product.is_low_stock %}
+                            <span class="text-warning ms-2"><i class="bi bi-exclamation-triangle"></i> Low Stock Alert</span>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-sm-3"><strong>Minimum Stock:</strong></div>
+                    <div class="col-sm-9">{{ product.minimum_stock }} units</div>
+                </div>
+                
+                {% if product.supplier %}
+                <div class="row mb-3">
+                    <div class="col-sm-3"><strong>Supplier:</strong></div>
+                    <div class="col-sm-9">{{ product.supplier.name }}</div>
+                </div>
+                {% endif %}
+                
+                <div class="row mb-3">
+                    <div class="col-sm-3"><strong>Last Updated:</strong></div>
+                    <div class="col-sm-9">{{ product.updated_at|date:"M d, Y H:i" }}</div>
+                </div>
+                
+                <!-- Display QR Code -->
+                <div class="row mb-3">
+                    <div class="col-sm-3"><strong>QR Code:</strong></div>
+                    <div class="col-sm-9">
+                        {% if product.qr_code_image %}
+                            <img src="{{ product.qr_code_image.url }}" alt="Product QR Code" class="img-fluid" style="max-width: 200px;">
+                        {% else %}
+                            <span class="text-muted">No QR code available</span>
+                        {% endif %}
+                    </div>
+                </div>          
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">Quick Actions</h6>
+            </div>
+            <div class="card-body">
+                <a href="{% url 'transaction_create' %}?product={{ product.pk }}" class="btn btn-success w-100 mb-2">
+                    <i class="bi bi-plus-circle me-2"></i>Record Transaction
+                </a>
+                <a href="{% url 'product_edit' product.pk %}" class="btn btn-primary w-100 mb-2">
+                    <i class="bi bi-pencil me-2"></i>Edit Product
+                </a>
+                <a href="{% url 'print_qr_code' product.pk %}?count=stock" class="btn btn-info w-100 mb-2">
+                    <i class="bi bi-printer me-2"></i>Print QR Code
+                </a>
+                {% if product.supplier %}
+                <a href="{% url 'supplier_edit' product.supplier.pk %}" class="btn btn-secondary w-100">
+                    <i class="bi bi-building me-2"></i>Edit Supplier
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Stock Status Card -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <h6 class="mb-0">Stock Status</h6>
+            </div>
+            <div class="card-body text-center">
+                <div class="row">
+                    <div class="col-6">
+                        <h3 class="{% if product.is_low_stock %}text-warning{% else %}text-success{% endif %}">{{ product.current_stock }}</h3>
+                        <small class="text-muted">Current</small>
+                    </div>
+                    <div class="col-6">
+                        <h3 class="text-secondary">{{ product.minimum_stock }}</h3>
+                        <small class="text-muted">Minimum</small>
+                    </div>
+                </div>
+                
+                <div class="progress mt-3">
+                    {% widthratio product.current_stock product.minimum_stock 100 as stock_percentage %}
+                    <div class="progress-bar {% if product.is_low_stock %}bg-warning{% else %}bg-success{% endif %}" 
+                         style="width: {{ stock_percentage|default:0 }}%">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Assets for this Product -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Assets</h5>
+                <form method="get" class="d-flex gap-2">
+                    <input type="text" name="asset_id" value="{{ asset_id_query }}" class="form-control form-control-sm" placeholder="Asset ID (BYD-...)">
+                    <input type="text" name="serial_number" value="{{ serial_query }}" class="form-control form-control-sm" placeholder="Serial number">
+                    <select name="in_stock" class="form-select form-select-sm">
+                        <option value="" {% if in_stock_query == '' %}selected{% endif %}>Any</option>
+                        <option value="true" {% if in_stock_query == 'true' %}selected{% endif %}>In stock</option>
+                        <option value="false" {% if in_stock_query == 'false' %}selected{% endif %}>Out</option>
+                    </select>
+                    <input type="text" name="location" value="{{ location_query }}" class="form-control form-control-sm" placeholder="Location">
+                    <button class="btn btn-sm btn-primary">Filter</button>
+                </form>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Asset ID</th>
+                                <th>Serial</th>
+                                <th>Location</th>
+                                <th>Status</th>
+                                <th>QR</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for a in assets %}
+                                <tr>
+                                    <td>{{ a.formatted_asset_id }}</td>
+                                    <td>{{ a.formatted_serial }}</td>
+                                    <td>{{ a.current_location|default:'-' }}</td>
+                                    <td>{% if a.in_stock %}In stock{% else %}Out{% endif %}</td>
+                                    <td>
+                                        <a href="{% url 'asset_qr_view' a.asset_id %}" target="_blank" class="btn btn-sm btn-outline-secondary">
+                                            <i class="bi bi-qr-code"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted">No assets found.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Transaction History -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Transaction History</h5>
+                <a href="{% url 'transaction_create' %}?product={{ product.pk }}" class="btn btn-sm btn-primary">
+                    <i class="bi bi-plus-circle me-1"></i>Add Transaction
+                </a>
+            </div>
+            <div class="card-body">
+                {% if transactions %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Type</th>
+                                    <th>Quantity</th>
+                                    <th>Notes</th>
+                                    <th>User</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for transaction in transactions %}
+                                    <tr>
+                                        <td>{{ transaction.created_at|date:"M d, Y H:i" }}</td>
+                                        <td>
+                                            {% if transaction.transaction_type == 'IN' %}
+                                                <span class="badge bg-success">Stock In</span>
+                                            {% else %}
+                                                <span class="badge bg-danger">Stock Out</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if transaction.transaction_type == 'IN' %}
+                                                <span class="text-success">+{{ transaction.quantity }}</span>
+                                            {% else %}
+                                                <span class="text-danger">-{{ transaction.quantity }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ transaction.notes|default:"-" }}</td>
+                                        <td>{{ transaction.created_by.username|default:"System" }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-clock-history fs-1 text-muted"></i>
+                        <p class="text-muted mt-2">No transactions recorded yet</p>
+                        <a href="{% url 'transaction_create' %}?product={{ product.pk }}" class="btn btn-primary">
+                            Record First Transaction
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

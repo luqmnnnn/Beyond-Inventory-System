@@ -1,0 +1,105 @@
+{% extends 'inventory/base.html' %}
+
+{% block title %}Delete Transaction{% endblock %}
+
+{% block header %}
+    <i class="bi bi-trash3 me-2"></i>Delete Transaction
+{% endblock %}
+
+{% block header_actions %}
+    <a href="{% url 'transaction_list' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-2"></i>Back to Transactions
+    </a>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-exclamation-triangle me-2"></i>Confirm Deletion
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning">
+                    <strong>Warning:</strong> This action cannot be undone. The transaction will be permanently deleted from the system.
+                </div>
+                
+                <h6>Transaction Details:</h6>
+                <div class="row">
+                    <div class="col-md-6">
+                        <table class="table table-sm">
+                            <tr>
+                                <td><strong>Product:</strong></td>
+                                <td>{{ transaction.product.name }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Type:</strong></td>
+                                <td>
+                                    {% if transaction.transaction_type == 'IN' %}
+                                        <span class="badge bg-success">{{ transaction.get_transaction_type_display }}</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">{{ transaction.get_transaction_type_display }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Quantity:</strong></td>
+                                <td>{{ transaction.quantity }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Supplier:</strong></td>
+                                <td>{{ transaction.supplier.name }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <table class="table table-sm">
+                            <tr>
+                                <td><strong>From:</strong></td>
+                                <td>{{ transaction.from_location }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>To:</strong></td>
+                                <td>{{ transaction.to_location }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Delivered By:</strong></td>
+                                <td>{{ transaction.delivered_by }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Phone:</strong></td>
+                                <td>{{ transaction.deliverer_phone }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="mt-3">
+                    <strong>Notes:</strong> {{ transaction.notes|default:"No notes provided" }}
+                </div>
+                
+                <div class="mt-3">
+                    <strong>Created:</strong> {{ transaction.created_at|date:"F d, Y \a\t g:i A" }}
+                    {% if transaction.created_by %}
+                        by {{ transaction.created_by.get_full_name|default:transaction.created_by.username }}
+                    {% endif %}
+                </div>
+                
+                <form method="post" class="mt-4">
+                    {% csrf_token %}
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'transaction_list' %}" class="btn btn-secondary">
+                            <i class="bi bi-x-circle me-2"></i>Cancel
+                        </a>
+                        <button type="submit" class="btn btn-danger">
+                            <i class="bi bi-trash3 me-2"></i>Delete Transaction
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

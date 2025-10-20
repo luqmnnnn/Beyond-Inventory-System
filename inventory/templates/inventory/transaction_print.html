@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transaction Receipt - {{ transaction.id }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white !important; }
+            .card { border: none !important; box-shadow: none !important; }
+            .receipt-container { max-width: none !important; }
+        }
+        
+        .receipt-container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .receipt-header {
+            border-bottom: 2px solid #dee2e6;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .receipt-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #495057;
+        }
+        
+        .receipt-number {
+            font-size: 0.9rem;
+            color: #6c757d;
+        }
+        
+        .detail-row {
+            border-bottom: 1px solid #e9ecef;
+            padding: 8px 0;
+        }
+        
+        .detail-label {
+            font-weight: 600;
+            color: #495057;
+        }
+        
+        .transaction-type-in {
+            background-color: #d1f2eb;
+            color: #0f6848;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        
+        .transaction-type-out {
+            background-color: #f8d7da;
+            color: #721c24;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        
+        .print-footer {
+            margin-top: 30px;
+            padding-top: 15px;
+            border-top: 1px solid #dee2e6;
+            font-size: 0.8rem;
+            color: #6c757d;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="receipt-container">
+        <!-- Print Controls -->
+        <div class="no-print mb-3">
+            <button onclick="window.print()" class="btn btn-primary">
+                <i class="bi bi-printer me-2"></i>Print Receipt
+            </button>
+            <a href="{% url 'transaction_list' %}" class="btn btn-outline-secondary ms-2">
+                <i class="bi bi-arrow-left me-2"></i>Back to Transactions
+            </a>
+        </div>
+        
+        <!-- Receipt Content -->
+        <div class="card">
+            <div class="card-body">
+                <!-- Header -->
+                <div class="receipt-header text-center">
+                    <div class="receipt-title">INVENTORY TRANSACTION RECEIPT</div>
+                    <div class="receipt-number">Receipt #{{ transaction.id }}</div>
+                    <div class="receipt-number">Generated on {{ transaction.created_at|date:"F d, Y \a\t g:i A" }}</div>
+                </div>
+                
+                <!-- Transaction Details -->
+                <div class="row detail-row">
+                    <div class="col-4 detail-label">Transaction Type:</div>
+                    <div class="col-8">
+                        {% if transaction.transaction_type == 'IN' %}
+                            <span class="transaction-type-in">
+                                <i class="bi bi-arrow-down me-1"></i>Stock In
+                            </span>
+                        {% else %}
+                            <span class="transaction-type-out">
+                                <i class="bi bi-arrow-up me-1"></i>Stock Out
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="row detail-row">
+                    <div class="col-4 detail-label">Product:</div>
+                    <div class="col-8">
+                        <strong>{{ transaction.product.name }}</strong><br>
+                        <small class="text-muted">SKU: {{ transaction.product.sku }}</small>
+                    </div>
+                </div>
+                
+                <div class="row detail-row">
+                    <div class="col-4 detail-label">Quantity:</div>
+                    <div class="col-8">
+                        {% if transaction.transaction_type == 'IN' %}
+                            <span class="text-success fw-bold">+{{ transaction.quantity }}</span>
+                        {% else %}
+                            <span class="text-danger fw-bold">-{{ transaction.quantity }}</span>
+                        {% endif %}
+                        units
+                    </div>
+                </div>
+                
+                <div class="row detail-row">
+                    <div class="col-4 detail-label">Unit Price:</div>
+                    <div class="col-8">RM{{ transaction.product.price|floatformat:2 }}</div>
+                </div>
+                
+                <div class="row detail-row">
+                    <div class="col-4 detail-label">Total Value:</div>
+                    <div class="col-8">
+                        <strong>RM{{ transaction.total_value|floatformat:2 }}</strong>
+                    </div>
+                </div>
+                
+                <div class="row detail-row">
+                    <div class="col-4 detail-label">Date & Time:</div>
+                    <div class="col-8">{{ transaction.created_at|date:"F d, Y \a\t g:i A" }}</div>
+                </div>
+                
+                {% if transaction.created_by %}
+                <div class="row detail-row">
+                    <div class="col-4 detail-label">Processed By:</div>
+                    <div class="col-8">
+                        {{ transaction.created_by.username }}
+                        {% if transaction.created_by.first_name or transaction.created_by.last_name %}
+                            ({{ transaction.created_by.first_name }} {{ transaction.created_by.last_name }})
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if transaction.notes %}
+                <div class="row detail-row">
+                    <div class="col-4 detail-label">Notes:</div>
+                    <div class="col-8">{{ transaction.notes }}</div>
+                </div>
+                {% endif %}
+                
+                {% if transaction.receipt %}
+                <div class="row detail-row">
+                    <div class="col-4 detail-label">Receipt File:</div>
+                    <div class="col-8">
+                        <i class="bi bi-paperclip me-1"></i>{{ transaction.receipt_filename }}
+                        <span class="no-print">
+                            <a href="{{ transaction.receipt_url }}" target="_blank" class="btn btn-sm btn-outline-primary ms-2">
+                                <i class="bi bi-download me-1"></i>View
+                            </a>
+                        </span>
+                    </div>
+                </div>
+                {% endif %}
+                
+                <!-- Delivery Information -->
+                {% if transaction.has_delivery_info %}
+                <div class="row detail-row">
+                    <div class="col-12">
+                        <div class="detail-label">
+                            <i class="bi bi-truck me-2"></i>Delivery Information:
+                        </div>
+                    </div>
+                </div>
+                
+                {% if transaction.delivery_place %}
+                <div class="row detail-row">
+                    <div class="col-4 detail-label">Delivery Location:</div>
+                    <div class="col-8">
+                        <i class="bi bi-geo-alt me-1"></i>{{ transaction.delivery_place }}
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if transaction.delivered_by %}
+                <div class="row detail-row">
+                    <div class="col-4 detail-label">Delivered By:</div>
+                    <div class="col-8">
+                        <i class="bi bi-person me-1"></i>{{ transaction.delivered_by }}
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if transaction.delivery_picture %}
+                <div class="row detail-row">
+                    <div class="col-4 detail-label">Delivery Photo:</div>
+                    <div class="col-8">
+                        <i class="bi bi-camera me-1"></i>{{ transaction.delivery_picture_filename }}
+                        <span class="no-print">
+                            <a href="{{ transaction.delivery_picture_url }}" target="_blank" class="btn btn-sm btn-outline-info ms-2">
+                                <i class="bi bi-image me-1"></i>View Photo
+                            </a>
+                        </span>
+                    </div>
+                </div>
+                {% endif %}
+                
+                <div class="row detail-row">
+                    <div class="col-4 detail-label">Delivery Status:</div>
+                    <div class="col-8">
+                        {% if transaction.is_delivered %}
+                            <span class="transaction-type-in">
+                                <i class="bi bi-check-circle me-1"></i>Delivered
+                            </span>
+                        {% else %}
+                            <span class="transaction-type-out">
+                                <i class="bi bi-clock me-1"></i>Partial Info
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+                
+                <!-- Supplier Info -->
+                {% if transaction.product.supplier %}
+                <div class="row detail-row">
+                    <div class="col-4 detail-label">Supplier:</div>
+                    <div class="col-8">
+                        <strong>{{ transaction.product.supplier.name }}</strong>
+                        {% if transaction.product.supplier.contact_email %}
+                            <br><small class="text-muted">{{ transaction.product.supplier.contact_email }}</small>
+                        {% endif %}
+                        {% if transaction.product.supplier.contact_phone %}
+                            <br><small class="text-muted">{{ transaction.product.supplier.contact_phone }}</small>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+                
+                <!-- Footer -->
+                <div class="print-footer">
+                    <div>This is a computer-generated receipt.</div>
+                    <div>Inventory Management System</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+</body>
+</html>

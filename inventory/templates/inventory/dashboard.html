@@ -1,0 +1,199 @@
+{% extends 'inventory/base.html' %}
+
+{% block title %}Dashboard - Inventory Management{% endblock %}
+
+{% block header %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Stats Cards -->
+<style>
+    .metric-card { position: relative; overflow: hidden; border: 0; box-shadow: 0 6px 18px rgba(0,0,0,0.06); }
+    .metric-icon { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 12px; }
+    .bg-soft-primary { background: rgba(13,110,253,.12); color: #0d6efd; }
+    .bg-soft-warning { background: rgba(255,193,7,.16); color: #b08900; }
+    .bg-soft-success { background: rgba(25,135,84,.14); color: #198754; }
+    .bg-soft-info { background: rgba(13,202,240,.16); color: #0aa2c0; }
+    .metric-trend { font-size: 12px; color: #6c757d; }
+    .value-lg { font-size: 32px; font-weight: 700; }
+    .card-gradient::after { content: ""; position: absolute; right: -40px; top: -40px; width: 140px; height: 140px; border-radius: 50%; opacity: .08; background: currentColor; }
+    @media (max-width: 767px) { .value-lg { font-size: 28px; } }
+    .progress-thin { height: 6px; }
+    .list-compact .item { padding: 10px 0; }
+    .list-compact .item + .item { border-top: 1px solid #eee; }
+    .badge-soft-warning { background: rgba(255,193,7,.15); color: #b08900; }
+    .badge-soft-success { background: rgba(25,135,84,.15); color: #198754; }
+    .badge-soft-danger { background: rgba(220,53,69,.15); color: #dc3545; }
+    .truncate { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; display: inline-block; }
+    .muted { color: #6c757d; }
+    .btn-link-arrow { text-decoration: none; }
+    .btn-link-arrow i { transition: transform .15s ease; }
+    .btn-link-arrow:hover i { transform: translateX(2px); }
+</style>
+
+<div class="row mb-4">
+    <div class="col-md-3 col-6 mb-3 mb-md-0">
+        <div class="card metric-card card-gradient">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="metric-icon bg-soft-primary"><i class="bi bi-box-seam fs-4"></i></div>
+                <div>
+                    <div class="muted">Total Products</div>
+                    <div class="value-lg">{{ total_products }}</div>
+                    <div class="metric-trend">In catalog</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6 mb-3 mb-md-0">
+        <div class="card metric-card card-gradient" style="color:#b08900;">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="metric-icon bg-soft-warning"><i class="bi bi-exclamation-triangle fs-4"></i></div>
+                <div>
+                    <div class="muted">Low Stock Items</div>
+                    <div class="value-lg">{{ low_stock_count }}</div>
+                    <div class="metric-trend">Needs attention</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card metric-card card-gradient" style="color:#198754;">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="metric-icon bg-soft-success"><i class="bi bi-currency-dollar fs-4"></i></div>
+                <div>
+                    <div class="muted">Inventory Value</div>
+                    <div class="value-lg">RM{{ total_inventory_value|floatformat:2 }}</div>
+                    <div class="metric-trend">Current estimate</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card metric-card card-gradient" style="color:#0aa2c0;">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="metric-icon bg-soft-info"><i class="bi bi-activity fs-4"></i></div>
+                <div>
+                    <div class="muted">Recent Activity</div>
+                    <div class="value-lg">{{ recent_transactions|length }}</div>
+                    <div class="metric-trend">Last 10 records</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Low Stock Alert -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-exclamation-triangle text-warning me-2"></i>Low Stock Alert</h5>
+                <a href="{% url 'product_list' %}" class="btn btn-link btn-sm btn-link-arrow">View all <i class="bi bi-arrow-right ms-1"></i></a>
+            </div>
+            <div class="card-body">
+                {% if low_stock_products %}
+                    <div class="list-compact">
+                        {% for product in low_stock_products %}
+                            <div class="item d-flex justify-content-between align-items-center">
+                                <div class="truncate">
+                                    <strong>{{ product.name }}</strong>
+                                    <span class="muted ms-2">SKU: {{ product.sku }}</span>
+                                    <div class="progress progress-thin mt-2" style="width:240px;">
+                                        {% with pct=product.current_stock|divisibleby:product.minimum_stock %}{% endwith %}
+                                        {% widthratio product.current_stock product.minimum_stock 100 as stock_pct %}
+                                        <div class="progress-bar bg-warning" style="width: {{ stock_pct|default:0 }}%"></div>
+                                    </div>
+                                </div>
+                                <div class="text-end">
+                                    {% if product.current_stock <= 0 %}
+                                        <span class="badge badge-soft-danger">Out of stock</span>
+                                    {% else %}
+                                        <span class="badge badge-soft-warning">{{ product.current_stock }} left</span>
+                                    {% endif %}
+                                    <div class="muted">Min: {{ product.minimum_stock }}</div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center text-muted py-4">
+                        <i class="bi bi-check-circle-fill text-success fs-1"></i>
+                        <p class="mt-2">All products are well-stocked!</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Transactions -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>Recent Transactions</h5>
+                <a href="{% url 'transaction_list' %}" class="btn btn-link btn-sm btn-link-arrow">View all <i class="bi bi-arrow-right ms-1"></i></a>
+            </div>
+            <div class="card-body">
+                {% if recent_transactions %}
+                    <div class="list-compact">
+                        {% for transaction in recent_transactions %}
+                            <div class="item d-flex justify-content-between align-items-center">
+                                <div class="truncate">
+                                    <strong>{{ transaction.product.name }}</strong>
+                                    <span class="muted ms-2">{{ transaction.created_at|date:"M d, Y H:i" }}</span>
+                                </div>
+                                <div class="text-end">
+                                    {% if transaction.transaction_type == 'IN' %}
+                                        <span class="badge badge-soft-success">+{{ transaction.quantity }}</span>
+                                    {% else %}
+                                        <span class="badge badge-soft-danger">-{{ transaction.quantity }}</span>
+                                    {% endif %}
+                                    <div class="muted">{{ transaction.get_transaction_type_display }}</div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center text-muted py-4">
+                        <i class="bi bi-inbox fs-1"></i>
+                        <p class="mt-2">No recent transactions</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-lightning-fill me-2"></i>Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <a href="{% url 'product_create' %}" class="btn btn-primary w-100 mb-2">
+                            <i class="bi bi-plus-circle me-2"></i>Add Product
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{% url 'transaction_create' %}" class="btn btn-success w-100 mb-2">
+                            <i class="bi bi-arrow-right-circle me-2"></i>Record Transaction
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{% url 'supplier_create' %}" class="btn btn-info w-100 mb-2">
+                            <i class="bi bi-building-add me-2"></i>Add Supplier
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{% url 'reports' %}" class="btn btn-secondary w-100 mb-2">
+                            <i class="bi bi-graph-up me-2"></i>View Reports
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

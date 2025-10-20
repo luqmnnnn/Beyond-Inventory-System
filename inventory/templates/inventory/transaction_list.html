@@ -1,0 +1,197 @@
+{% extends 'inventory/base.html' %}
+
+{% block title %}Transactions - Inventory Management{% endblock %}
+
+{% block header %}Inventory Transactions{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'transaction_create' %}" class="btn btn-primary">
+    <i class="bi bi-plus-circle me-2"></i>Record New Transaction
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Transaction History</h5>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if transactions %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Transaction ID</th>
+                            <th>Date & Time</th>
+                            <th>Product</th>
+                            <th>Type</th>
+                            <th>Quantity</th>
+                            <th>Notes</th>
+                            <th>User</th>
+                            <th>From → To</th>
+                            <th>Delivery Status</th>
+                            <th>Files/Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for transaction in transactions %}
+                            <tr>
+                                <td>
+                                    <div>{{ transaction.formatted_transaction_id }}</div>
+                                </td>
+                                <td>
+                                    <div>{{ transaction.created_at|date:"M d, Y" }}</div>
+                                    <small class="text-muted">{{ transaction.created_at|date:"H:i" }}</small>
+                                </td>
+                                <td>
+                                    <div class="fw-bold">{{ transaction.product.name }}</div>
+                                    <small class="text-muted">{{ transaction.product.sku }}</small>
+                                </td>
+                                <td>
+                                    {% if transaction.transaction_type == 'IN' %}
+                                        <span class="badge bg-success">
+                                            <i class="bi bi-arrow-down me-1"></i>Stock In
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-danger">
+                                            <i class="bi bi-arrow-up me-1"></i>Stock Out
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if transaction.transaction_type == 'IN' %}
+                                        <span class="text-success fw-bold">+{{ transaction.quantity }}</span>
+                                    {% else %}
+                                        <span class="text-danger fw-bold">-{{ transaction.quantity }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if transaction.notes %}
+                                        <span title="{{ transaction.notes }}">{{ transaction.notes|truncatewords:8 }}</span>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if transaction.created_by %}
+                                        <div>{{ transaction.created_by.username }}</div>
+                                        {% if transaction.created_by.first_name or transaction.created_by.last_name %}
+                                            <small class="text-muted">{{ transaction.created_by.first_name }} {{ transaction.created_by.last_name }}</small>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="text-muted">System</span>
+                                    {% endif %}
+                                </td>
+                                <!-- From → To Column -->
+                                <td>
+                                    <div class="d-flex flex-column gap-1">
+                                        {% if transaction.from_location or transaction.to_location %}
+                                            <div class="d-flex align-items-center">
+                                                {% if transaction.from_location %}
+                                                    <span class="badge bg-light text-dark small" title="From: {{ transaction.from_location }}">
+                                                        {{ transaction.from_location|truncatechars:15 }}
+                                                    </span>
+                                                {% else %}
+                                                    <span class="text-muted small">-</span>
+                                                {% endif %}
+                                                
+                                                <i class="bi bi-arrow-right mx-1 text-muted small"></i>
+                                                
+                                                {% if transaction.to_location %}
+                                                    <span class="badge bg-light text-dark small" title="To: {{ transaction.to_location }}">
+                                                        {{ transaction.to_location|truncatechars:15 }}
+                                                    </span>
+                                                {% else %}
+                                                    <span class="text-muted small">-</span>
+                                                {% endif %}
+                                            </div>
+                                        {% else %}
+                                            <span class="text-muted small">
+                                                <i class="bi bi-dash-circle me-1"></i>No route info
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                
+                                <!-- Delivery Status Column -->
+                                <td>
+                                    <div class="d-flex flex-column gap-1">
+                                        {% if transaction.delivery_status %}
+                                            {% if transaction.delivery_status == 'delivered' %}
+                                                <span class="badge bg-success">
+                                                    <i class="bi bi-check-circle me-1"></i>Delivered
+                                                </span>
+                                            {% elif transaction.delivery_status == 'pending' %}
+                                                <span class="badge bg-warning text-dark">
+                                                    <i class="bi bi-clock me-1"></i>Being Delivered
+                                                </span>
+                                            {% elif transaction.delivery_status == 'failed' %}
+                                                <span class="badge bg-danger">
+                                                    <i class="bi bi-x-circle me-1"></i>Failed
+                                                </span>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="text-muted small">
+                                                <i class="bi bi-dash-circle me-1"></i>No status
+                                            </span>
+                                        {% endif %}
+                                        
+                                        {% if transaction.delivered_by %}
+                                            <small class="text-muted" title="Delivered by: {{ transaction.delivered_by }}">
+                                                <i class="bi bi-person me-1"></i>{{ transaction.delivered_by|truncatechars:15 }}
+                                            </small>
+                                        {% endif %}
+                                        {% if transaction.deliverer_phone %}
+                                            <small class="text-muted" title="Phone: {{ transaction.deliverer_phone }}">
+                                                <i class="bi bi-telephone me-1"></i>{{ transaction.deliverer_phone }}
+                                            </small>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                
+                                <!-- Files/Actions Column -->
+                                <td>
+                                    <div class="d-flex flex-column gap-1">
+                                        {% if transaction.delivery_picture %}
+                                            <a href="{{ transaction.delivery_picture.url }}" target="_blank" class="btn btn-sm btn-outline-info" title="View Delivery Photo: {{ transaction.delivery_picture.name }}">
+                                                <i class="bi bi-image me-1"></i>Photo
+                                            </a>
+                                        {% endif %}
+                                    
+                                        {% if user.is_staff %}
+                                            <a href="{% url 'transaction_edit' transaction.pk %}" class="btn btn-sm btn-outline-warning" title="Edit Transaction">
+                                                <i class="bi bi-pencil me-1"></i>Edit
+                                            </a>
+                                        {% endif %}
+                                    
+                                        {% if user.is_staff %}
+                                            <a href="{% url 'transaction_delete' transaction.pk %}" class="btn btn-sm btn-outline-danger" title="Delete Transaction">
+                                                <i class="bi bi-trash3 me-1"></i>Delete
+                                            </a>
+                                        {% endif %}
+                                    
+                                        <a href="{% url 'transaction_print' transaction.pk %}" target="_blank" class="btn btn-sm btn-outline-secondary" title="Print Transaction Slip">
+                                            <i class="bi bi-printer me-1"></i>Print
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-clock-history fs-1 text-muted"></i>
+                <h3 class="mt-3 text-muted">No Transactions Found</h3>
+                <p class="text-muted">Start recording inventory movements to track your stock changes.</p>
+                <a href="{% url 'transaction_create' %}" class="btn btn-primary">
+                    <i class="bi bi-plus-circle me-2"></i>Record Your First Transaction
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

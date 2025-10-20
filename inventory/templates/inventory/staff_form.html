@@ -1,0 +1,19 @@
+<!-- staff_form.html -->
+{% extends 'inventory/base.html' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2>{{ title }}</h2>
+    <form method="post">
+        {% csrf_token %}
+        
+        <!-- Form fields for staff registration/editing -->
+        {{ form.as_p }}
+        
+        <!-- Submit Button -->
+        <button type="submit" class="btn btn-primary">{{ title }}</button>
+    </form>
+</div>
+{% endblock %}

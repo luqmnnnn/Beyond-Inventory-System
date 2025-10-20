@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Beyond - Inventory Management System</title>
+    <link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vanta@latest/dist/vanta.waves.min.js"></script>
+    <style>
+        .hero-bg {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+        }
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        .nav-link:hover {
+            color: #7c3aed !important;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased">
+<!-- Navigation -->
+<nav class="bg-white shadow-sm fixed w-full z-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between h-16">
+            <div class="flex items-center">
+                <div class="flex-shrink-0 flex items-center">
+                    <i data-feather="box" class="h-8 w-8 text-indigo-600"></i>
+                    <span class="ml-2 text-xl font-bold text-gray-900">Beyond</span>
+                </div>
+            </div>
+            <div class="hidden sm:ml-6 sm:flex sm:items-center">
+                <a href="{% url 'login' %}" class="text-gray-500 hover:text-gray-700 px-3 py-2 rounded-md text-sm font-medium">Log In</a>
+                <a href="{% url 'signup' %}" class="ml-4 bg-indigo-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-indigo-700">Get Started</a>
+            </div>
+            <div class="-mr-2 flex items-center sm:hidden">
+                <button type="button" class="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-500" aria-controls="mobile-menu" aria-expanded="false">
+                    <span class="sr-only">Open main menu</span>
+                    <i data-feather="menu"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</nav>
+
+
+<!-- Hero Section -->
+<div class="hero-bg text-white pt-32 pb-20" id="vanta-bg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="lg:grid lg:grid-cols-12 lg:gap-8">
+            <div class="sm:text-center md:max-w-2xl md:mx-auto lg:col-span-6 lg:text-left" data-aos="fade-right">
+                <h1 class="text-4xl tracking-tight font-extrabold sm:text-5xl md:text-6xl">
+                    <span class="block">Simple Inventory</span>
+                    <span class="block text-indigo-200">Management Solution</span>
+                </h1>
+                <p class="mt-3 text-base text-indigo-100 sm:mt-5 sm:text-lg sm:max-w-xl sm:mx-auto md:mt-5 md:text-xl lg:mx-0">
+                    Track your inventory anywhere, anytime with Beyond's easy-to-use mobile app.
+                </p>
+                <div class="mt-8 sm:max-w-lg sm:mx-auto sm:text-center lg:text-left lg:mx-0">
+                    <div class="mt-5 sm:mt-8 sm:flex sm:justify-center lg:justify-start">
+                        <div class="rounded-md shadow">
+                            <a href="{% url 'signup' %}" class="w-full flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-md text-indigo-600 bg-white hover:bg-gray-50 md:py-4 md:text-lg md:px-10">
+                                Get Started
+                            </a>
+                        </div>
+                        <div class="mt-3 sm:mt-0 sm:ml-3">
+                            <a href="{% url 'login' %}" class="w-full flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-md text-white bg-indigo-500 bg-opacity-60 hover:bg-opacity-70 md:py-4 md:text-lg md:px-10">
+                                Log In
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-12 relative sm:max-w-lg sm:mx-auto lg:mt-0 lg:max-w-none lg:mx-0 lg:col-span-6 lg:flex lg:items-center" data-aos="fade-left">
+                <div class="relative mx-auto w-full rounded-lg shadow-lg lg:max-w-md">
+                    <div class="relative block w-full bg-white rounded-lg overflow-hidden">
+                        <!-- Autoplay and Loop Video -->
+                        <video class="w-full" autoplay loop muted>
+                            <source src="{% static 'videos/homevid.mp4' %}" type="video/mp4">
+                            Your browser does not support the video tag.
+                        </video>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+<!-- Features Section -->
+<div class="py-16 bg-gray-50 overflow-hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center">
+            <h2 class="text-base font-semibold text-indigo-600 tracking-wide uppercase" data-aos="fade-up">Features</h2>
+            <p class="mt-2 text-3xl leading-8 font-extrabold tracking-tight text-gray-900 sm:text-4xl" data-aos="fade-up">
+                Everything you need to manage your inventory
+            </p>
+        </div>
+
+        <div class="mt-10">
+            <div class="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-3">
+                <!-- Feature 1: Product Management -->
+                <div class="bg-white overflow-hidden shadow rounded-lg feature-card transition-all duration-300" data-aos="fade-up" data-aos-delay="100">
+                    <div class="px-4 py-5 sm:p-6">
+                        <div class="flex items-center">
+                            <div class="flex-shrink-0 bg-indigo-500 rounded-md p-3">
+                                <i data-feather="package" class="h-6 w-6 text-white"></i>
+                            </div>
+                            <div class="ml-5 w-0 flex-1">
+                                <h3 class="text-lg leading-6 font-medium text-gray-900">Product Management</h3>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <p class="text-base text-gray-500">
+                                Manage your inventory with ease. Add, edit, and track products using unique SKUs and QR codes.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feature 2: Supplier Management -->
+                <div class="bg-white overflow-hidden shadow rounded-lg feature-card transition-all duration-300" data-aos="fade-up" data-aos-delay="200">
+                    <div class="px-4 py-5 sm:p-6">
+                        <div class="flex items-center">
+                            <div class="flex-shrink-0 bg-indigo-500 rounded-md p-3">
+                                <i data-feather="truck" class="h-6 w-6 text-white"></i>
+                            </div>
+                            <div class="ml-5 w-0 flex-1">
+                                <h3 class="text-lg leading-6 font-medium text-gray-900">Supplier Management</h3>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <p class="text-base text-gray-500">
+                                Keep track of your suppliers' information and their products. Manage contact details, inventory, and stock levels.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feature 3: Inventory Transactions -->
+                <div class="bg-white overflow-hidden shadow rounded-lg feature-card transition-all duration-300" data-aos="fade-up" data-aos-delay="300">
+                    <div class="px-4 py-5 sm:p-6">
+                        <div class="flex items-center">
+                            <div class="flex-shrink-0 bg-indigo-500 rounded-md p-3">
+                                <i data-feather="refresh-cw" class="h-6 w-6 text-white"></i>
+                            </div>
+                            <div class="ml-5 w-0 flex-1">
+                                <h3 class="text-lg leading-6 font-medium text-gray-900">Inventory Transactions</h3>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <p class="text-base text-gray-500">
+                                Record and manage stock movements, including stock in and stock out, while tracking delivery statuses and quantities.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feature 4: Transaction Reports -->
+                <div class="bg-white overflow-hidden shadow rounded-lg feature-card transition-all duration-300" data-aos="fade-up" data-aos-delay="100">
+                    <div class="px-4 py-5 sm:p-6">
+                        <div class="flex items-center">
+                            <div class="flex-shrink-0 bg-indigo-500 rounded-md p-3">
+                                <i data-feather="bar-chart" class="h-6 w-6 text-white"></i>
+                            </div>
+                            <div class="ml-5 w-0 flex-1">
+                                <h3 class="text-lg leading-6 font-medium text-gray-900">Transaction Reports</h3>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <p class="text-base text-gray-500">
+                                Generate detailed reports to analyze transaction history, sales trends, and stock performance.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feature 5: Barcode Generation -->
+                <div class="bg-white overflow-hidden shadow rounded-lg feature-card transition-all duration-300" data-aos="fade-up" data-aos-delay="200">
+                    <div class="px-4 py-5 sm:p-6">
+                        <div class="flex items-center">
+                            <div class="flex-shrink-0 bg-indigo-500 rounded-md p-3">
+                                <i data-feather="bar-chart-2" class="h-6 w-6 text-white"></i>
+                            </div>
+                            <div class="ml-5 w-0 flex-1">
+                                <h3 class="text-lg leading-6 font-medium text-gray-900">QR Code Generation</h3>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <p class="text-base text-gray-500">
+                                Automatically generate QR codes for products, ensuring easy tracking and scanning for inventory management.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feature 6: Multi-User Access -->
+                <div class="bg-white overflow-hidden shadow rounded-lg feature-card transition-all duration-300" data-aos="fade-up" data-aos-delay="300">
+                    <div class="px-4 py-5 sm:p-6">
+                        <div class="flex items-center">
+                            <div class="flex-shrink-0 bg-indigo-500 rounded-md p-3">
+                                <i data-feather="users" class="h-6 w-6 text-white"></i>
+                            </div>
+                            <div class="ml-5 w-0 flex-1">
+                                <h3 class="text-lg leading-6 font-medium text-gray-900">Multi-User Access</h3>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <p class="text-base text-gray-500">
+                                Collaborate with your team by allowing multiple users to access and manage inventory data simultaneously.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+    <!-- CTA Section -->
+    <div class="bg-indigo-700">
+        <div class="max-w-2xl mx-auto text-center py-16 px-4 sm:py-20 sm:px-6 lg:px-8">
+            <h2 class="text-3xl font-extrabold text-white sm:text-4xl" data-aos="fade-up">
+                <span class="block">Ready to dive in?</span>
+                <span class="block">Start your tracking today.</span>
+            </h2>
+            <p class="mt-4 text-lg leading-6 text-indigo-200" data-aos="fade-up" data-aos-delay="100">
+                As easy as ABC.
+            </p>
+            <a href="{% url 'signup' %}" class="mt-8 w-full inline-flex items-center justify-center px-5 py-3 border border-transparent text-base font-medium rounded-md text-indigo-600 bg-white hover:bg-indigo-50 sm:w-auto" data-aos="fade-up" data-aos-delay="200">
+                Sign up for free
+            </a>
+        </div>
+    </div>
+
+<footer class="bg-gray-800">
+    <div class="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
+        <div class="xl:grid xl:grid-cols-3 xl:gap-8">
+            <!-- Company Info -->
+            <div class="space-y-8 xl:col-span-1">
+                <div class="flex items-center text-white">
+                    <i data-feather="box" class="h-10 w-10 text-indigo-400"></i>
+                    <span class="ml-3 text-2xl font-bold">Beyond</span>
+                </div>
+                <p class="text-gray-300 text-base">
+                    Simplifying inventory management for businesses of all sizes.
+                </p>
+                <div class="flex space-x-6 mt-6">
+                    <a href="#" class="text-gray-400 hover:text-white">
+                        <i data-feather="facebook" class="h-6 w-6"></i>
+                    </a>
+                    <a href="#" class="text-gray-400 hover:text-white">
+                        <i data-feather="twitter" class="h-6 w-6"></i>
+                    </a>
+                    <a href="#" class="text-gray-400 hover:text-white">
+                        <i data-feather="instagram" class="h-6 w-6"></i>
+                    </a>
+                    <a href="#" class="text-gray-400 hover:text-white">
+                        <i data-feather="linkedin" class="h-6 w-6"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Contact Info -->
+            <div class="mt-12 xl:mt-0 space-y-4">
+                <h3 class="text-lg font-semibold text-gray-300 uppercase">Contact</h3>
+                <ul class="space-y-2">
+                    <li>
+                        <p class="text-base text-gray-400">Phone: <span class="font-medium text-white">03-4567-8901</span></p>
+                    </li>
+                    <li>
+                        <p class="text-base text-gray-400">Email: <span class="font-medium text-white">beyond@ict.com</span></p>
+                    </li>
+                    <li>
+                        <p class="text-base text-gray-400">Fax: <span class="font-medium text-white">03-1234-5678</span></p>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Copyright Section -->
+        <div class="mt-12 border-t border-gray-700 pt-8">
+            <p class="text-base text-gray-400 text-center">
+                &copy; 2023 Beyond, Inc. All rights reserved.
+            </p>
+        </div>
+    </div>
+</footer>
+
+<!-- Footer Scripts -->
+<script>
+    feather.replace(); // Initialize Feather icons
+</script>
+
+    <script>
+        AOS.init({
+            duration: 800,
+            easing: 'ease-in-out',
+            once: true
+        });
+
+        // Initialize Vanta.js for the hero section
+        VANTA.WAVES({
+            el: "#vanta-bg",
+            mouseControls: true,
+            touchControls: true,
+            gyroControls: false,
+            minHeight: 200.00,
+            minWidth: 200.00,
+            scale: 1.00,
+            scaleMobile: 1.00,
+            color: 0x5b4dff,
+            shininess: 35.00,
+            waveHeight: 20.00,
+            waveSpeed: 0.50,
+            zoom: 0.65
+        });
+
+        feather.replace();
+    </script>
+</body>
+</html>

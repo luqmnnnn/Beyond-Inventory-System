@@ -1,0 +1,39 @@
+{% extends 'inventory/base.html' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block header %}{{ title }}{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'asset_qr_form' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-2"></i>Back</a>
+<button class="btn btn-success" onclick="window.print()"><i class="bi bi-printer me-2"></i>Print</button>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <style>
+    @media print { .no-print { display:none !important; } .grid { gap:0; } .item { break-inside: avoid; } }
+    .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap:16px; }
+    .item { border:1px solid #e5e5e5; padding:8px; text-align:center; }
+    .item img { width:100%; height:auto; }
+    .title { font-size:11px; color:#666; margin-bottom:4px; }
+    .byd { font-size:16px; font-weight:700; }
+    .smp { font-size:12px; font-weight:600; color:#333; }
+    .meta { font-size:12px; color:#555; margin-top:4px; }
+  </style>
+  <div class="grid">
+    {% for label in labels %}
+      <div class="item">
+        <div class="title">QR Code for {{ label.sku|default:'Asset' }}</div>
+        <img src="{% url 'asset_qr_generate' %}?asset_id={{ label.asset_id }}&serial_number={{ label.serial }}&sku={{ label.sku }}" alt="QR">
+        <div class="meta">
+          <div class="byd">{{ label.asset_id }}</div>
+          <div class="smp">{{ label.serial }}</div>
+          {% if label.sku %}<div>SKU: {{ label.sku }}</div>{% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+

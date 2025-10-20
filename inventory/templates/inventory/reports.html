@@ -1,0 +1,954 @@
+{% extends 'inventory/base.html' %}
+
+{% block title %}Analytics Dashboard - Inventory Management{% endblock %}
+
+{% block header %}Analytics Dashboard{% endblock %}
+
+{% block header_actions %}
+<div class="d-flex gap-2">
+    </button>
+    <button class="btn btn-outline-secondary" onclick="refreshAnalytics()">
+        <i class="bi bi-arrow-clockwise me-2"></i>Refresh
+    </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<style>
+    .analytics-card {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        border: none;
+        border-radius: 12px;
+    }
+    .analytics-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    }
+    .metric-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+    }
+    .chart-container {
+        position: relative;
+        height: 400px;
+        margin-bottom: 2rem;
+    }
+    .small-chart {
+        height: 300px;
+    }
+    .date-picker-container {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 12px;
+        color: white;
+    }
+    .insight-badge {
+        font-size: 0.8rem;
+        padding: 0.25rem 0.5rem;
+    }
+    .trend-up { color: #28a745; }
+    .trend-down { color: #dc3545; }
+    .trend-neutral { color: #6c757d; }
+</style>
+
+<!-- Date Range Filter -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card date-picker-container">
+            <div class="card-body py-3">
+                <div class="row align-items-center">
+                    <div class="col-md-3">
+                        <h5 class="mb-0"><i class="bi bi-calendar-range me-2"></i>Analytics Period</h5>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <input type="date" class="form-control" id="startDate" value="{{ start_date|date:'Y-m-d' }}">
+                            </div>
+                            <div class="col-md-6">
+                                <input type="date" class="form-control" id="endDate" value="{{ end_date|date:'Y-m-d' }}">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="btn-group w-100" role="group">
+                            <button type="button" class="btn btn-outline-light btn-sm" onclick="setDateRange(7)">7 Days</button>
+                            <button type="button" class="btn btn-outline-light btn-sm" onclick="setDateRange(30)">30 Days</button>
+                            <button type="button" class="btn btn-outline-light btn-sm" onclick="setDateRange(90)">90 Days</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Key Metrics Dashboard -->
+<div class="row mb-4">
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card analytics-card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="metric-icon bg-primary bg-gradient text-white">
+                        <i class="bi bi-currency-dollar"></i>
+                    </div>
+                    <div class="ms-3 flex-grow-1">
+                        <h6 class="card-title text-muted mb-0">Total Inventory Value</h6>
+                        <h3 class="mb-0">RM {{ total_inventory_value|floatformat:2 }}</h3>
+                        <small class="trend-up">
+                            <i class="bi bi-arrow-up"></i> {{ inventory_value_change|floatformat:1 }}% vs last period
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card analytics-card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="metric-icon bg-success bg-gradient text-white">
+                        <i class="bi bi-arrow-left-right"></i>
+                    </div>
+                    <div class="ms-3 flex-grow-1">
+                        <h6 class="card-title text-muted mb-0">Transactions This Period</h6>
+                        <h3 class="mb-0">{{ total_transactions }}</h3>
+                        <small class="trend-up">
+                            <i class="bi bi-arrow-up"></i> {{ transaction_change|floatformat:1 }}% vs last period
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card analytics-card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="metric-icon bg-warning bg-gradient text-white">
+                        <i class="bi bi-exclamation-triangle"></i>
+                    </div>
+                    <div class="ms-3 flex-grow-1">
+                        <h6 class="card-title text-muted mb-0">Low Stock Alerts</h6>
+                        <h3 class="mb-0 text-warning">{{ low_stock_count }}</h3>
+                        <small class="text-muted">{{ low_stock_percentage|floatformat:1 }}% of total products</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card analytics-card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="metric-icon bg-info bg-gradient text-white">
+                        <i class="bi bi-speedometer2"></i>
+                    </div>
+                    <div class="ms-3 flex-grow-1">
+                        <h6 class="card-title text-muted mb-0">Avg Daily Transactions</h6>
+                        <h3 class="mb-0">{{ avg_daily_transactions|floatformat:0 }}</h3>
+                        <small class="text-muted">Based on {{ days_in_period }} days</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Charts Row -->
+<div class="row mb-4">
+    <!-- Inventory Value Trend -->
+    <div class="col-lg-8 mb-4">
+        <div class="card analytics-card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-graph-up me-2"></i>Inventory Value Trend</h5>
+                <div class="btn-group btn-group-sm" role="group">
+                    <input type="radio" class="btn-check" name="trendPeriod" id="trend7" value="7">
+                    <label class="btn btn-outline-secondary" for="trend7">7D</label>
+                    <input type="radio" class="btn-check" name="trendPeriod" id="trend30" value="30" checked>
+                    <label class="btn btn-outline-secondary" for="trend30">30D</label>
+                    <input type="radio" class="btn-check" name="trendPeriod" id="trend90" value="90">
+                    <label class="btn btn-outline-secondary" for="trend90">90D</label>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="inventoryTrendChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Transaction Volume -->
+    <div class="col-lg-4 mb-4">
+        <div class="card analytics-card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-bar-chart me-2"></i>Daily Transactions</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container small-chart">
+                    <canvas id="transactionVolumeChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Second Row Charts -->
+<div class="row mb-4">
+    <!-- Top Products -->
+    <div class="col-lg-6 mb-4">
+        <div class="card analytics-card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-trophy me-2"></i>Top Products by Transaction Volume</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container small-chart">
+                    <canvas id="topProductsChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Supplier Distribution -->
+    <div class="col-lg-6 mb-4">
+        <div class="card analytics-card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-pie-chart me-2"></i>Inventory Value by Supplier</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container small-chart">
+                    <canvas id="supplierPieChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stock Analysis -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card analytics-card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-box-seam me-2"></i>Stock Level Analysis</h5>
+                <div class="btn-group btn-group-sm" role="group">
+                    <input type="radio" class="btn-check" name="stockView" id="stockAll" value="all" checked>
+                    <label class="btn btn-outline-secondary" for="stockAll">All Products</label>
+                    <input type="radio" class="btn-check" name="stockView" id="stockLow" value="low">
+                    <label class="btn btn-outline-secondary" for="stockLow">Low Stock Only</label>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="stockLevelChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Analytics Insights and Detailed Reports -->
+<div class="row mb-4">
+    <!-- Stock Velocity Analysis -->
+    <div class="col-lg-6 mb-4">
+        <div class="card analytics-card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-speedometer me-2"></i>Stock Velocity Analysis</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-4">
+                        <div class="border-end">
+                            <h4 class="text-success">{{ fast_moving_count }}</h4>
+                            <small class="text-muted">Fast Moving</small>
+                            <div class="mt-2">
+                                <span class="badge bg-success">{{ fast_moving_percentage|floatformat:0 }}%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="border-end">
+                            <h4 class="text-warning">{{ medium_moving_count }}</h4>
+                            <small class="text-muted">Medium Moving</small>
+                            <div class="mt-2">
+                                <span class="badge bg-warning">{{ medium_moving_percentage|floatformat:0 }}%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <h4 class="text-danger">{{ slow_moving_count }}</h4>
+                        <small class="text-muted">Slow Moving</small>
+                        <div class="mt-2">
+                            <span class="badge bg-danger">{{ slow_moving_percentage|floatformat:0 }}%</span>
+                        </div>
+                    </div>
+                </div>
+                
+                {% if slow_moving_products %}
+                <hr>
+                <h6 class="text-danger mb-3">Action Required - Slow Moving Products:</h6>
+                <div class="list-group list-group-flush">
+                    {% for product in slow_moving_products|slice:":5" %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ product.name }}</strong><br>
+                            <small class="text-muted">{{ product.sku }} | Stock: {{ product.current_stock }}</small>
+                        </div>
+                        <span class="badge bg-danger rounded-pill">{{ product.days_since_last_transaction|default:"No transactions" }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Staff Performance -->
+    <div class="col-lg-6 mb-4">
+        <div class="card analytics-card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-people me-2"></i>Staff Performance</h5>
+            </div>
+            <div class="card-body">
+                {% if staff_performance %}
+                <div class="list-group list-group-flush">
+                    {% for staff in staff_performance %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ staff.username|default:"System" }}</strong>
+                            {% if staff.get_full_name %}
+                                <br><small class="text-muted">{{ staff.get_full_name }}</small>
+                            {% endif %}
+                        </div>
+                        <div class="text-end">
+                            <div><strong>{{ staff.transaction_count }} transactions</strong></div>
+                            <small class="text-muted">RM {{ staff.total_value|floatformat:2 }} total value</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-info-circle fs-1 text-muted"></i>
+                    <p class="text-muted mt-2">No staff performance data available for this period</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delivery Analytics -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card analytics-card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-truck me-2"></i>Delivery Analytics</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-lg-8">
+                        <div class="row text-center">
+                            <div class="col-md-3">
+                                <h4 class="text-primary">{{ total_deliveries }}</h4>
+                                <small class="text-muted">Total Deliveries</small>
+                            </div>
+                            <div class="col-md-3">
+                                <h4 class="text-success">{{ completed_deliveries }}</h4>
+                                <small class="text-muted">Completed</small>
+                            </div>
+                            <div class="col-md-3">
+                                <h4 class="text-warning">{{ pending_deliveries }}</h4>
+                                <small class="text-muted">Pending</small>
+                            </div>
+                            <div class="col-md-3">
+                                <h4 class="text-info">{{ delivery_completion_rate|floatformat:0 }}%</h4>
+                                <small class="text-muted">Completion Rate</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-4">
+                        <div class="progress mb-2" style="height: 20px;">
+                            <div class="progress-bar bg-success" role="progressbar" 
+                                 style="width: {{ delivery_completion_rate }}%">
+                                {{ delivery_completion_rate|floatformat:0 }}% Complete
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-between small text-muted">
+                            <span>{{ completed_deliveries }} of {{ total_deliveries }} deliveries completed</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Critical Alerts and Recommendations -->
+{% if critical_alerts %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-warning analytics-card">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0"><i class="bi bi-exclamation-triangle me-2"></i>Critical Alerts & Recommendations</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for alert in critical_alerts %}
+                    <div class="col-md-6 mb-3">
+                        <div class="alert alert-{{ alert.type }} d-flex align-items-center">
+                            <i class="bi bi-{{ alert.icon }} me-3 fs-4"></i>
+                            <div>
+                                <strong>{{ alert.title }}</strong><br>
+                                <span>{{ alert.message }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- JavaScript for Analytics -->
+<script>
+// Chart color schemes
+const chartColors = {
+    primary: '#667eea',
+    success: '#28a745',
+    danger: '#dc3545',
+    warning: '#ffc107',
+    info: '#17a2b8',
+    gradient: {
+        primary: 'rgba(102, 126, 234, 0.1)',
+        success: 'rgba(40, 167, 69, 0.1)',
+        danger: 'rgba(220, 53, 69, 0.1)',
+        warning: 'rgba(255, 193, 7, 0.1)',
+        info: 'rgba(23, 162, 184, 0.1)'
+    }
+};
+
+// Chart instances
+let inventoryTrendChart;
+let transactionVolumeChart;
+let topProductsChart;
+let supplierPieChart;
+let stockLevelChart;
+
+// Initialize all charts when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    // Check if Chart.js is loaded
+    if (typeof Chart === 'undefined') {
+        console.error('Chart.js library is not loaded');
+        showChartError('Chart.js library is not available');
+        return;
+    }
+    
+    try {
+        initializeInventoryTrendChart();
+        initializeTransactionVolumeChart();
+        initializeTopProductsChart();
+        initializeSupplierPieChart();
+        initializeStockLevelChart();
+        
+        // Setup event listeners
+        setupEventListeners();
+    } catch (error) {
+        console.error('Error initializing charts:', error);
+        showChartError('Failed to initialize charts: ' + error.message);
+    }
+});
+
+function initializeInventoryTrendChart() {
+    try {
+        const canvas = document.getElementById('inventoryTrendChart');
+        if (!canvas) {
+            console.error('Inventory trend chart canvas not found');
+            return;
+        }
+        
+        const ctx = canvas.getContext('2d');
+        
+        // Get data from Django template (JSON-encoded)
+        let data;
+        try {
+            data = {{ inventory_trend_data|safe }};
+        } catch (e) {
+            console.error('Failed to parse inventory trend data:', e);
+            showChartError('inventoryTrendChart', 'Failed to parse inventory data');
+            return;
+        }
+        
+        // Validate data structure
+        if (!data || !data.labels || !data.values || !Array.isArray(data.labels) || !Array.isArray(data.values)) {
+            console.error('Invalid inventory trend data structure:', data);
+            showChartError('inventoryTrendChart', 'Invalid inventory trend data');
+            return;
+        }
+        
+        if (data.labels.length === 0) {
+            showChartError('inventoryTrendChart', 'No inventory trend data available');
+            return;
+        }
+    
+        inventoryTrendChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: data.labels,
+            datasets: [{
+                label: 'Inventory Value (RM)',
+                data: data.values,
+                borderColor: chartColors.primary,
+                backgroundColor: chartColors.gradient.primary,
+                borderWidth: 3,
+                fill: true,
+                tension: 0.4,
+                pointBackgroundColor: chartColors.primary,
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+                pointRadius: 5,
+                pointHoverRadius: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false,
+                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                    titleColor: '#fff',
+                    bodyColor: '#fff',
+                    borderColor: chartColors.primary,
+                    borderWidth: 1
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return 'RM ' + value.toFixed(2);
+                        }
+                    },
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.1)'
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false
+                    }
+                }
+            },
+            interaction: {
+                mode: 'nearest',
+                axis: 'x',
+                intersect: false
+            }
+        }
+    });
+    } catch (error) {
+        console.error('Error initializing inventory trend chart:', error);
+        showChartError('inventoryTrendChart', 'Failed to initialize inventory trend chart');
+    }
+}
+
+// Helper function to show chart errors
+function showChartError(chartId, message) {
+    const container = document.getElementById(chartId);
+    if (container) {
+        const parent = container.parentElement;
+        parent.innerHTML = `
+            <div class="alert alert-warning text-center">
+                <i class="bi bi-exclamation-triangle me-2"></i>
+                <strong>Chart Error:</strong> ${message}
+            </div>
+        `;
+    }
+}
+
+function initializeTransactionVolumeChart() {
+    try {
+        const canvas = document.getElementById('transactionVolumeChart');
+        if (!canvas) {
+            console.error('Transaction volume chart canvas not found');
+            return;
+        }
+        
+        const ctx = canvas.getContext('2d');
+        
+        // Get data from Django template (JSON-encoded)
+        let data;
+        try {
+            data = {{ transaction_volume_data|safe }};
+        } catch (e) {
+            console.error('Failed to parse transaction volume data:', e);
+            showChartError('transactionVolumeChart', 'Failed to parse transaction data');
+            return;
+        }
+        
+        // Validate data structure
+        if (!data || !data.labels || !data.values || !Array.isArray(data.labels) || !Array.isArray(data.values)) {
+            console.error('Invalid transaction volume data structure:', data);
+            showChartError('transactionVolumeChart', 'Invalid transaction volume data');
+            return;
+        }
+        
+        if (data.labels.length === 0) {
+            showChartError('transactionVolumeChart', 'No transaction data available');
+            return;
+        }
+    
+        transactionVolumeChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: data.labels,
+            datasets: [{
+                label: 'Transactions',
+                data: data.values,
+                backgroundColor: chartColors.success,
+                borderColor: chartColors.success,
+                borderWidth: 1,
+                borderRadius: 6,
+                borderSkipped: false,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            }
+        }
+    });
+    } catch (error) {
+        console.error('Error initializing transaction volume chart:', error);
+        showChartError('transactionVolumeChart', 'Failed to initialize transaction volume chart');
+    }
+}
+
+function initializeTopProductsChart() {
+    try {
+        const canvas = document.getElementById('topProductsChart');
+        if (!canvas) {
+            console.error('Top products chart canvas not found');
+            return;
+        }
+        
+        const ctx = canvas.getContext('2d');
+        
+        // Get data from Django template (JSON-encoded)
+        let data;
+        try {
+            data = {{ top_products_data|safe }};
+        } catch (e) {
+            console.error('Failed to parse top products data:', e);
+            showChartError('topProductsChart', 'Failed to parse product data');
+            return;
+        }
+        
+        // Validate data structure
+        if (!data || !data.labels || !data.values || !Array.isArray(data.labels) || !Array.isArray(data.values)) {
+            console.error('Invalid top products data structure:', data);
+            showChartError('topProductsChart', 'Invalid top products data');
+            return;
+        }
+        
+        if (data.labels.length === 0) {
+            showChartError('topProductsChart', 'No product data available');
+            return;
+        }
+    
+    topProductsChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: data.labels,
+            datasets: [{
+                label: 'Transaction Count',
+                data: data.values,
+                backgroundColor: [
+                    chartColors.primary,
+                    chartColors.success,
+                    chartColors.info,
+                    chartColors.warning,
+                    chartColors.danger
+                ].slice(0, data.labels.length),
+                borderRadius: 6
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                x: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+    } catch (error) {
+        console.error('Error initializing top products chart:', error);
+        showChartError('topProductsChart', 'Failed to initialize top products chart');
+    }
+}
+
+function initializeSupplierPieChart() {
+    try {
+        const canvas = document.getElementById('supplierPieChart');
+        if (!canvas) {
+            console.error('Supplier pie chart canvas not found');
+            return;
+        }
+        
+        const ctx = canvas.getContext('2d');
+        
+        // Get data from Django template (JSON-encoded)
+        let data;
+        try {
+            data = {{ supplier_pie_data|safe }};
+        } catch (e) {
+            console.error('Failed to parse supplier pie data:', e);
+            showChartError('supplierPieChart', 'Failed to parse supplier data');
+            return;
+        }
+        
+        // Validate data structure
+        if (!data || !data.labels || !data.values || !Array.isArray(data.labels) || !Array.isArray(data.values)) {
+            console.error('Invalid supplier pie data structure:', data);
+            showChartError('supplierPieChart', 'Invalid supplier data');
+            return;
+        }
+        
+        if (data.labels.length === 0) {
+            showChartError('supplierPieChart', 'No supplier data available');
+            return;
+        }
+    
+    supplierPieChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: data.labels,
+            datasets: [{
+                data: data.values,
+                backgroundColor: [
+                    chartColors.primary,
+                    chartColors.success,
+                    chartColors.warning,
+                    chartColors.danger,
+                    chartColors.info,
+                    '#6f42c1',
+                    '#e83e8c',
+                    '#20c997'
+                ],
+                borderWidth: 0,
+                cutout: '60%'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 20,
+                        usePointStyle: true,
+                        font: {
+                            size: 12
+                        }
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const value = context.parsed;
+                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                            const percentage = ((value / total) * 100).toFixed(1);
+                            return `${context.label}: RM ${value.toFixed(2)} (${percentage}%)`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+    } catch (error) {
+        console.error('Error initializing supplier pie chart:', error);
+        showChartError('supplierPieChart', 'Failed to initialize supplier pie chart');
+    }
+}
+
+function initializeStockLevelChart() {
+    try {
+        const canvas = document.getElementById('stockLevelChart');
+        if (!canvas) {
+            console.error('Stock level chart canvas not found');
+            return;
+        }
+        
+        const ctx = canvas.getContext('2d');
+        
+        // Safely parse data
+        let data;
+        try {
+            const rawData = `{{ stock_level_data|safe }}`;
+            data = JSON.parse(rawData);
+        } catch (parseError) {
+            console.error('Failed to parse stock level data:', parseError);
+            showChartError('stockLevelChart', 'Failed to parse stock data');
+            return;
+        }
+        
+        // Validate data structure
+        if (!data || !data.labels || !data.current_stock || !data.minimum_stock || 
+            !Array.isArray(data.labels) || !Array.isArray(data.current_stock) || !Array.isArray(data.minimum_stock)) {
+            console.error('Invalid stock level data structure:', data);
+            showChartError('stockLevelChart', 'Invalid stock level data');
+            return;
+        }
+        
+        if (data.labels.length === 0) {
+            showChartError('stockLevelChart', 'No stock level data available');
+            return;
+        }
+    
+    stockLevelChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: data.labels,
+            datasets: [{
+                label: 'Current Stock',
+                data: data.current_stock,
+                backgroundColor: chartColors.primary,
+                borderRadius: 4
+            }, {
+                label: 'Minimum Stock',
+                data: data.minimum_stock,
+                backgroundColor: chartColors.warning,
+                borderRadius: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'top'
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+    } catch (error) {
+        console.error('Error initializing supplier pie chart:', error);
+        showChartError('supplierPieChart', 'Failed to initialize supplier pie chart');
+    }
+}
+
+function setupEventListeners() {
+    // Date range inputs
+    document.getElementById('startDate').addEventListener('change', updateAnalytics);
+    document.getElementById('endDate').addEventListener('change', updateAnalytics);
+    
+    // Trend period radio buttons
+    document.querySelectorAll('input[name="trendPeriod"]').forEach(radio => {
+        radio.addEventListener('change', updateInventoryTrend);
+    });
+    
+    // Stock view radio buttons
+    document.querySelectorAll('input[name="stockView"]').forEach(radio => {
+        radio.addEventListener('change', updateStockChart);
+    });
+}
+
+function setDateRange(days) {
+    const endDate = new Date();
+    const startDate = new Date();
+    startDate.setDate(endDate.getDate() - days);
+    
+    document.getElementById('startDate').value = startDate.toISOString().split('T')[0];
+    document.getElementById('endDate').value = endDate.toISOString().split('T')[0];
+    
+    updateAnalytics();
+}
+
+function updateAnalytics() {
+    const startDate = document.getElementById('startDate').value;
+    const endDate = document.getElementById('endDate').value;
+    
+    if (startDate && endDate) {
+        // Show loading spinner
+        showLoadingSpinner();
+        
+        // Reload page with new date range
+        window.location.href = `{% url 'reports' %}?start_date=${startDate}&end_date=${endDate}`;
+    }
+}
+
+function updateInventoryTrend() {
+    const selectedPeriod = document.querySelector('input[name="trendPeriod"]:checked').value;
+    // Implementation for updating trend chart based on selected period
+    // This would typically make an AJAX call to get new data
+}
+
+function updateStockChart() {
+    const selectedView = document.querySelector('input[name="stockView"]:checked').value;
+    // Implementation for updating stock chart based on selected view
+    // This would filter the existing data or make an AJAX call
+}
+
+function refreshAnalytics() {
+    showLoadingSpinner();
+    location.reload();
+}
+
+function exportAnalytics() {
+    // Implementation for exporting analytics data
+    // This could generate PDF, Excel, or CSV exports
+    alert('Export functionality will be implemented based on requirements');
+}
+
+function showLoadingSpinner() {
+    // Add loading spinner to page
+    const spinner = document.createElement('div');
+    spinner.innerHTML = `
+        <div class="d-flex justify-content-center">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(spinner);
+}
+</script>
+{% endblock %}
